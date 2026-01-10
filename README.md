@@ -1,118 +1,130 @@
-# YouTube Watch Later Cleaner
+# YouTube Playlist Manager
 
-Automatically remove videos from your YouTube "Watch Later" playlist that were added more than 14 days ago.
+Manage your YouTube playlists - view stats, cleanup old videos, and archive Watch Later.
 
 ## Features
 
-- ✅ Works with your personal Google Account
-- ✅ No unverified app issues
-- ✅ Uses gcloud for authentication
-- ✅ List videos in "Watch Later" playlist with their added dates
-- ✅ Automatically remove videos older than configurable days
-- ✅ Interactive mode: preview before deleting
-- ✅ Dry-run mode: see what would be deleted without actually deleting
+- ✅ List all your playlists
+- ✅ View playlist statistics (video count, age distribution)
+- ✅ Remove old videos from playlists
+- ✅ Add videos to playlists by ID
+- ✅ Watch Later archiving (via browser script)
 
-## How It Works
+## ⚠️ Watch Later Limitation
 
-This app uses **gcloud authentication** - you authenticate **yourself** with Google, not the app.
+Google has disabled API access to Watch Later (`WL`) and History (`HL`) playlists.
+Use the browser console script (`scripts/wl-extract.js`) as workaround.
 
-1. Run `gcloud auth application-default login`
-2. You log in with your personal Google account in the browser
-3. Your credentials are stored locally
-4. The app uses them to access your YouTube data
-
-No OAuth2 verification needed!
-
-## Setup
-
-### 1. Install gcloud CLI
-
-Download from: https://cloud.google.com/sdk/docs/install
-
-### 2. Set up gcloud
+## Installation
 
 ```bash
-gcloud init
-gcloud auth application-default login
+# Install package
+pip install --user -e .
+
+# With dev dependencies
+pip install --user -e ".[dev]"
 ```
 
-This:
-- Initializes gcloud with your Google Cloud project
-- Opens your browser for personal authentication
-- Stores credentials locally
+## Setup (OAuth2)
 
-### 3. Enable YouTube Data API
+1. Go to [Google Cloud Console](https://console.cloud.google.com/)
+2. Create a project and enable "YouTube Data API v3"
+3. Create OAuth2 Desktop App credentials
+4. Download JSON and save as `credentials.json`
+5. Add yourself as Test User in OAuth consent screen
 
-Go to [Google Cloud Console](https://console.cloud.google.com/):
-1. Select your project
-2. Enable "YouTube Data API v3"
-
-### 4. Install dependencies
-
-```bash
-pip install -r requirements.txt
-```
+First run opens browser for authorization. Token is cached in `token.pickle`.
 
 ## Usage
 
-### Statistics (Get playlist overview)
 ```bash
-python yt_cleaner.py stats
-```
-Shows total videos, breakdown by age, and oldest videos from Watch Later.
+# List all playlists
+yt playlists
 
-For a specific playlist:
-```bash
-python yt_cleaner.py stats --playlist PLxxxxx
-```
+# Show playlist statistics
+yt stats --playlist PLxxx
 
-### Cleanup (Remove old videos)
-```bash
-python yt_cleaner.py cleanup --days 14
-```
-Removes videos older than 14 days from Watch Later. You'll be asked for confirmation.
+# Remove videos older than 14 days (preview)
+yt cleanup --playlist PLxxx --days 14 --dry-run
 
-For a specific playlist:
-```bash
-python yt_cleaner.py cleanup --playlist PLxxxxx --days 14
+# Remove videos older than 14 days
+yt cleanup --playlist PLxxx --days 14
+
+# Add videos to playlist from JSON file
+yt add --playlist "WL-Archive" --file videos.json
+
+# Add videos by ID
+yt add --playlist "WL-Archive" --ids "id1,id2,id3"
 ```
 
-**Options:**
-- `--days N`: Set age threshold in days (default: 14)
-- `--playlist ID`: Target playlist ID (default: WL for Watch Later)
-- `--dry-run`: Preview what would be deleted without actually deleting
-- `--auto`: Delete without asking for confirmation (use with caution!)
+## Watch Later Archiving
 
-**Examples:**
+Since the YouTube API blocks Watch Later access, use the browser script:
+
+### Step 1: Extract Video IDs
+
+1. Go to https://www.youtube.com/playlist?list=WL
+2. Sort by "Date added (oldest)"
+3. Scroll down to load videos
+4. Open DevTools (F12) → Console
+5. Paste contents of `scripts/wl-extract.js`
+6. Run: `extractWL(50)` (or any count)
+7. Copy the JSON array to `videos.json`
+
+### Step 2: Add to Archive Playlist
+
 ```bash
-# Stats for Watch Later
-python yt_cleaner.py stats
-
-# Stats for a specific playlist
-python yt_cleaner.py stats --playlist PLxxxxx
-
-# Preview deletion for 30 days
-python yt_cleaner.py cleanup --days 30 --dry-run
-
-# Auto-delete from specific playlist (no confirmation)
-python yt_cleaner.py cleanup --playlist PLxxxxx --days 14 --auto
+yt add --playlist "WL-Archive" --file videos.json
 ```
 
-## Finding Your Playlist ID
+### Step 3: Remove from Watch Later
 
-1. Open your playlist on YouTube
-2. Look at the URL: `youtube.com/playlist?list=PLxxxxx`
-3. Copy the `PLxxxxx` part
+```js
+removeWL(50)  // Removes same count as extracted
+```
+
+## Development
+
+```bash
+# Install with dev dependencies
+pip install --user -e ".[dev]"
+
+# Run tests
+pytest
+
+# Run tests with coverage
+pytest --cov
+```
+
+## Project Structure
+
+```
+yt/
+  cli.py          # Main CLI entry point
+  config.py       # Settings (pydantic-settings)
+  models.py       # Video, Playlist (Pydantic)
+  youtube.py      # YouTube API client + commands
+scripts/
+  wl-extract.js   # Browser script for Watch Later
+tests/
+  test_*.py       # Unit tests
+```
+
+## Configuration
+
+Settings via `.env` file or environment variables (prefix: `YT_`):
+
+```bash
+YT_CREDENTIALS_FILE=credentials.json
+YT_TOKEN_FILE=token.pickle
+YT_DEFAULT_DAYS=14
+YT_DEFAULT_PLAYLIST=PLxxx
+```
 
 ## Files
 
-- `yt_cleaner.py` - Main script
-- `requirements.txt` - Python dependencies
-
-## Troubleshooting
-
-**"Could not automatically determine credentials"**: Run `gcloud auth application-default login` again
-
-**"YouTube Data API not enabled"**: Go to Google Cloud Console, enable the API for your project
-
-**"Quota exceeded"**: YouTube API has rate limits. Wait 24 hours or upgrade your quota
+| File               | Description                        |
+| ------------------ | ---------------------------------- |
+| `credentials.json` | OAuth2 credentials (don't commit!) |
+| `token.pickle`     | Cached auth token (don't commit!)  |
+| `videos.json`      | Video IDs for batch operations     |
