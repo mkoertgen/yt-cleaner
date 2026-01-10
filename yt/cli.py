@@ -2,7 +2,7 @@
 
 import click
 
-from yt.youtube import playlists, stats, cleanup, add, analyze, prune, organize
+from yt import commands
 from yt.rules import rules
 
 
@@ -13,17 +13,13 @@ def main():
     pass
 
 
-# YouTube commands
-main.add_command(playlists)
-main.add_command(stats)
-main.add_command(cleanup)
-main.add_command(add)
-main.add_command(analyze)
-main.add_command(prune)
-main.add_command(organize)
-
-# Rules management
-main.add_command(rules)
+# Register commands
+for cmd in [
+    commands.playlists, commands.stats, commands.cleanup, commands.add,
+    commands.analyze, commands.prune, commands.organize, commands.rename, commands.merge,
+    rules,
+]:
+    main.add_command(cmd)
 
 
 if __name__ == "__main__":

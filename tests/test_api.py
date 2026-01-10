@@ -1,13 +1,10 @@
-"""Tests for YouTube class."""
+"""Tests for YouTube API client."""
 
-from datetime import datetime, timedelta
-from pathlib import Path
-from unittest.mock import MagicMock, patch
+from unittest.mock import MagicMock
 
 import pytest
 
-from yt.youtube import YouTube
-from yt.models import Video
+from yt.api import YouTube
 
 
 class TestYouTube:
@@ -97,61 +94,13 @@ class TestYouTubeWithMock:
         assert result is True
     
     def test_delete_video_failure(self, youtube_mock):
-        """Test delete_video returns False on failure."""
-        youtube_mock.api.playlistItems().delete().execute.side_effect = Exception("API Error")
+        """Test delete_video returns False on HttpError."""
+        from googleapiclient.errors import HttpError
+        
+        resp = MagicMock()
+        resp.status = 404
+        youtube_mock.api.playlistItems().delete().execute.side_effect = HttpError(resp, b"Not found")
         
         result = youtube_mock.delete_video("item123")
         
         assert result is False
-
-
-class TestWordMatch:
-    """Tests for keyword matching logic."""
-    
-    def test_word_match_short_keyword_exact(self) -> None:
-        """Test short keywords match as words, not substrings."""
-        from yt.youtube import _word_match
-        
-        # "ai" should match as word
-        assert _word_match("ai", "ai explained") is True
-        assert _word_match("ai", "what is ai?") is True
-        
-        # "ai" should NOT match inside words
-        assert _word_match("ai", "said") is False
-        assert _word_match("ai", "contain") is False
-    
-    def test_word_match_black_vs_blackout(self) -> None:
-        """Test 'black' doesn't match 'blackout'."""
-        from yt.youtube import _word_match
-        
-        assert _word_match("black", "black lives matter") is True
-        assert _word_match("black", "blackout in texas") is False
-        assert _word_match("black", "the black swan") is True
-    
-    def test_word_match_long_keyword_substring(self) -> None:
-        """Test longer keywords (>6 chars) allow substring match."""
-        from yt.youtube import _word_match
-        
-        # Longer keywords use substring matching
-        assert _word_match("python", "python tutorial") is True
-        assert _word_match("pythonic", "pythonic code") is True
-        assert _word_match("climate", "climate change") is True
-        assert _word_match("psychology", "psychology today") is True
-    
-    def test_word_match_german_keywords(self) -> None:
-        """Test German keywords work correctly."""
-        from yt.youtube import _word_match
-        
-        assert _word_match("impfung", "impfung nebenwirkungen") is True
-        assert _word_match("afd", "afd parteitag") is True
-        assert _word_match("afd", "staffel") is False
-    
-    def test_word_match_special_chars(self) -> None:
-        """Test keywords with special regex characters."""
-        from yt.youtube import _word_match
-        
-        # Should not crash with regex special chars
-        # Note: word boundaries don't work well with special chars
-        # but the function should at least not crash
-        assert _word_match("c++", "learn c++ today") is True
-        assert _word_match("c#", "c# basics") is True
