@@ -1,0 +1,35 @@
+# YouTube Playlist Organization Rules
+# 
+# Use: yt organize -p "WL-Archive" -r rules.yaml --dry-run
+# Edit interactively: yt rules add
+
+rules:
+  - keywords: [python, django, flask, fastapi]
+    target: Python
+    
+  - keywords: [rust, cargo]
+    target: Rust
+    
+  - keywords: [javascript, typescript, react, vue, node, nextjs]
+    target: JavaScript
+    
+  - keywords: [ai, ml, llm, chatgpt, openai, claude, gpt]
+    target: AI-ML
+    
+  - keywords: [docker, kubernetes, k8s, devops, terraform]
+    target: DevOps
+    
+  - keywords: [linux, vim, neovim, terminal, bash]
+    target: Linux
+    
+  - keywords: [music, podcast]
+    target: Music-Podcasts
+    
+  - keywords: [interview]
+    target: Interviews
+    
+  - keywords: [tutorial, course, learn, beginner, howto]
+    target: Tutorials
+
+# Videos that don't match any rule go here
+default: Unsorted

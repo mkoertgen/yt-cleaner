@@ -1,6 +1,6 @@
 # YouTube Playlist Manager
 
-Manage your YouTube playlists - view stats, cleanup old videos, and archive Watch Later.
+Manage your YouTube playlists - view stats, cleanup old videos, analyze quality, and organize with rules.
 
 ## Features
 
@@ -9,6 +9,10 @@ Manage your YouTube playlists - view stats, cleanup old videos, and archive Watc
 - ✅ Remove old videos from playlists
 - ✅ Add videos to playlists by ID
 - ✅ Watch Later archiving (via browser script)
+- ✅ **Analyze** videos with quality scoring (views, engagement, recency, duration)
+- ✅ **Prune** low-score or deleted/private videos
+- ✅ **Organize** videos with keyword-based rules
+- ✅ **Rules wizard** for interactive rule management
 
 ## ⚠️ Watch Later Limitation
 
@@ -57,6 +61,67 @@ yt add --playlist "WL-Archive" --file videos.json
 yt add --playlist "WL-Archive" --ids "id1,id2,id3"
 ```
 
+## Analyze & Prune
+
+```bash
+# Analyze playlist - score videos by quality (0.0 - 1.0)
+yt analyze --playlist "Health" --top 20
+
+# Analyze with keyword extraction
+yt analyze --playlist "Science" --keywords
+
+# Export as JSON
+yt analyze --playlist "IT Talks" --json > report.json
+
+# Prune deleted/private videos from a playlist
+yt prune --playlist "Health" --deleted --dry-run
+
+# Prune all low-score videos (score < 0.3)
+yt prune --playlist "Health" --threshold 0.3
+
+# Prune deleted videos from ALL playlists
+yt prune --all --deleted --auto
+```
+
+### Scoring Algorithm
+
+Videos are scored 0.0 - 1.0 based on:
+
+| Component  | Weight | Description                              |
+| ---------- | ------ | ---------------------------------------- |
+| Popularity | 0-0.35 | log(views), 100K=0.2, 1M=0.3, 10M=0.35   |
+| Engagement | 0-0.25 | Like ratio with diminishing returns      |
+| Recency    | 0-0.25 | Exponential decay, halves every 365 days |
+| Duration   | 0-0.15 | Bonus for long videos (60min+ = 0.15)    |
+
+## Organize with Rules
+
+```bash
+# Preview organization (dry-run)
+yt organize --playlist "WL-Archive" --rules rules.yaml --dry-run
+
+# Execute organization
+yt organize --playlist "WL-Archive" --rules rules.yaml
+
+# Manage rules interactively
+yt rules show
+yt rules add
+yt rules suggest  # Auto-generate from existing playlists
+```
+
+### Rules Format (YAML)
+
+```yaml
+rules:
+  - keywords: [python, django, flask, fastapi]
+    target: Python
+  - keywords: [ai, llm, gpt, chatgpt, machine learning]
+    target: AI-ML
+  - keywords: [jordan peterson, psycholog]
+    target: Psychology
+default: Unsorted
+```
+
 ## Watch Later Archiving
 
 Since the YouTube API blocks Watch Later access, use the browser script:
@@ -102,8 +167,9 @@ pytest --cov
 yt/
   cli.py          # Main CLI entry point
   config.py       # Settings (pydantic-settings)
-  models.py       # Video, Playlist (Pydantic)
+  models.py       # Video, Playlist with scoring
   youtube.py      # YouTube API client + commands
+  rules.py        # Rules wizard (show/add/edit/suggest)
 scripts/
   wl-extract.js   # Browser script for Watch Later
 tests/
@@ -123,8 +189,23 @@ YT_DEFAULT_PLAYLIST=PLxxx
 
 ## Files
 
-| File               | Description                        |
-| ------------------ | ---------------------------------- |
-| `credentials.json` | OAuth2 credentials (don't commit!) |
-| `token.pickle`     | Cached auth token (don't commit!)  |
-| `videos.json`      | Video IDs for batch operations     |
+| File               | Description                         |
+| ------------------ | ----------------------------------- |
+| `credentials.json` | OAuth2 credentials (don't commit!)  |
+| `token.pickle`     | Cached auth token (don't commit!)   |
+| `videos.json`      | Video IDs for batch operations      |
+| `rules.yaml`       | Keyword→Playlist rules for organize |
+
+## API Quota
+
+YouTube Data API has a daily quota of 10,000 units (resets midnight PST).
+
+| Operation            | Cost |
+| -------------------- | ---- |
+| playlists.list       | 1    |
+| playlistItems.list   | 1    |
+| videos.list          | 1    |
+| playlistItems.insert | 50   |
+| playlistItems.delete | 50   |
+
+The tool handles quota errors gracefully and shows progress.
