@@ -293,7 +293,10 @@ def prune(playlist: str | None, all_playlists: bool, threshold: float, deleted_o
     
     try:
         for pl_id, pl_name in playlist_ids:
-            videos = yt.enrich_videos(yt.get_videos(pl_id))
+            videos = yt.get_videos(pl_id)
+            # Only enrich if we need scores (not for --deleted)
+            if not deleted_only:
+                videos = yt.enrich_videos(videos)
             to_delete = [v for v in videos if v.is_deleted] if deleted_only else [v for v in videos if v.score < threshold]
             
             if not to_delete:
