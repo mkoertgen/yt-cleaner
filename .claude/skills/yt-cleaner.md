@@ -8,7 +8,7 @@ CLI-Tool zur Verwaltung von YouTube-Playlisten. Hauptziel: Automatisches Aufräu
 **CLI Framework:** Click
 **Models:** Pydantic
 **Config:** pydantic-settings (mit .env Support)
-**Package Management:** pyproject.toml + pip install --user -e .
+**Package Management:** pyproject.toml + uv
 
 ## Architektur-Prinzipien
 
@@ -48,17 +48,17 @@ tests/
 ### Installation
 
 ```bash
-pip install --user -e .          # Editable install (kein venv)
-pip install --user -e ".[dev]"   # Mit Dev-Dependencies
-yt browser install               # Playwright Chromium installieren
+uv sync                          # Projekt und Dependencies installieren
+uv sync --extra dev              # Mit Dev-Dependencies
+uv run yt browser install        # Playwright Chromium installieren
 ```
 
 ### Testing (TDD)
 
 ```bash
-pytest                  # Tests ausführen
-pytest --cov           # Mit Coverage
-mypy yt/               # Type-Checking
+uv run pytest                   # Tests ausführen
+uv run pytest --cov             # Mit Coverage
+uv run mypy yt/                 # Type-Checking
 ```
 
 ### Workflow

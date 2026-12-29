@@ -22,11 +22,11 @@ Use the browser console script (`scripts/wl-extract.js`) as workaround.
 ## Installation
 
 ```bash
-# Install package
-pip install --user -e .
+# Install package and dependencies
+uv sync
 
-# With dev dependencies
-pip install --user -e ".[dev]"
+# Include dev dependencies
+uv sync --extra dev
 ```
 
 ## Setup (OAuth2)
@@ -152,13 +152,13 @@ removeWL(50)  // Removes same count as extracted
 
 ```bash
 # Install with dev dependencies
-pip install --user -e ".[dev]"
+uv sync --extra dev
 
 # Run tests
-pytest
+uv run pytest
 
 # Run tests with coverage
-pytest --cov
+uv run pytest --cov
 ```
 
 ## Project Structure
